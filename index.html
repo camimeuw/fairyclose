@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fairyclose · A fairy's secret closet</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: #a396aa url(assets/bg.jpg) center / cover; font-family: Palatino, "Palatino Linotype", Georgia, serif; }
+
+  /* El escenario respeta la proporción 2000x1125 de las imágenes; todo se mide en % / cqw para escalar solo */
+  #stage { position: absolute; left: 50%; top: 50%; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; translate: -50% -50%; container-type: inline-size; }
+  @media (max-aspect-ratio: 1/1) { #stage { width: 155vw; } }
+  #float, .layer { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .layer { pointer-events: none; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 2.5cqw 2cqw rgba(30, 10, 45, .35)); }
+  .layer:not(.cover) { visibility: hidden; }
+  /* mitades del libro abierto: el lomo está en el 49.3% de la imagen */
+  .l { clip-path: inset(0 50.7% 0 0); transform-origin: 49.3% 50%; }
+  .r { clip-path: inset(0 0 0 49.3%); transform-origin: 49.3% 50%; }
+  .cover { transform-origin: 36% 50%; }
+
+  #open { position: absolute; left: 28%; top: 8%; width: 46%; height: 86%; background: none; border: 0; cursor: pointer; border-radius: 1cqw; }
+  #open:focus-visible { outline: 2px dashed #fff; }
+  #hint { position: fixed; bottom: 4vh; width: 100%; text-align: center; color: #fff; letter-spacing: .3em; text-transform: uppercase; font-size: 14px; text-shadow: 0 0 12px #6b4a8a; pointer-events: none; animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+
+  /* hojas con las prendas */
+  .page { position: absolute; display: flex; flex-direction: column; justify-content: space-around; gap: 1cqw; color: #3b2547; text-align: center; visibility: hidden; }
+  #pl { left: 24.5%; top: 19%; width: 23%; height: 64%; }
+  #pr { left: 51.5%; top: 15.5%; width: 22.5%; height: 64%; }
+  .item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; cursor: pointer; }
+  .item svg { height: 70%; width: auto; color: var(--c); filter: drop-shadow(0 .3cqw .3cqw rgba(60, 30, 80, .3)); transition: transform .3s; }
+  .item:hover svg { transform: translateY(-.6cqw) rotate(-3deg); }
+  .item b { font-weight: normal; font-style: italic; font-size: 1.8cqw; margin-top: .5cqw; }
+  .item span { font-size: 1.45cqw; opacity: .7; }
+
+  #close { position: fixed; bottom: 3vh; left: 50%; translate: -50% 0; visibility: hidden; padding: .6em 1.6em; border: 1px solid #fff9; border-radius: 99px; background: #3b254788; color: #fff; font: inherit; letter-spacing: .2em; text-transform: uppercase; font-size: 12px; cursor: pointer; backdrop-filter: blur(4px); }
+
+  .spark { position: fixed; width: 5px; height: 5px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 3px #e9d6ff; pointer-events: none; opacity: 0; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="dress" viewBox="0 0 100 140">
+    <path fill="currentColor" d="M36 4l4 0 4 22q6 4 12 0l4-22 4 0 2 26-6 14 4 10c8 22 22 44 24 76q-10 6-20 2t-20 2-20-2-20-2c2-32 16-54 24-76l4-10-6-14z"/>
+  </symbol>
+</svg>
+
+<div id="stage">
+  <div id="float">
+    <img class="layer r pg" src="assets/pages.webp" alt="">
+    <img class="layer r in" src="assets/inside.webp" alt="">
+    <img class="layer l in" src="assets/inside.webp" alt="">
+    <img class="layer l pg" src="assets/pages.webp" alt="">
+    <img class="layer cover" src="assets/cover.webp" alt="A Fairy's secret closet">
+    <button id="open" aria-label="Abrir el libro"></button>
+  </div>
+
+  <section class="page" id="pl" aria-label="Vestidos">
+    <div class="item" style="--c:#c9a7e8"><svg><use href="#dress"/></svg><b>Vestido Rocío</b><span>$48.000</span></div>
+    <div class="item" style="--c:#9fd3c7"><svg><use href="#dress"/></svg><b>Vestido Musgo</b><span>$52.000</span></div>
+    <div class="item" style="--c:#f2b5d4"><svg><use href="#dress"/></svg><b>Vestido Pétalo</b><span>$46.000</span></div>
+  </section>
+  <section class="page" id="pr" aria-label="Vestidos">
+    <div class="item" style="--c:#8f7bd1"><svg><use href="#dress"/></svg><b>Vestido Lunaria</b><span>$58.000</span></div>
+    <div class="item" style="--c:#f6d79a"><svg><use href="#dress"/></svg><b>Vestido Polen</b><span>$44.000</span></div>
+    <div class="item" style="--c:#b9d4f5"><svg><use href="#dress"/></svg><b>Vestido Escarcha</b><span>$60.000</span></div>
+  </section>
+</div>
+
+<p id="hint">Tocá el libro ✦</p>
+<button id="close">Cerrar el libro</button>
+
+<script src="vendor/gsap.min.js"></script>
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const [pgR, inR, inL, pgL] = $$('.layer:not(.cover)'), cover = $('.cover');
+gsap.set($$('.layer'), { transformPerspective: 2400 });
+gsap.set([inL, pgL], { rotationY: 90 });
+
+// idle: el libro flota hasta que lo tocan
+const float = () => gsap.to('#float', { y: '-1.2%', rotation: .6, duration: 2.4, repeat: -1, yoyo: true, ease: 'sine.inOut', overwrite: true });
+float();
+
+// la línea de tiempo: tapa → guarda → hoja → prendas
+const tl = gsap.timeline({ paused: true, onReverseComplete: float })
+  .to('#hint', { autoAlpha: 0, duration: .3 })
+  .to('#float', { y: 0, rotation: 0, duration: .4 }, 0)
+  .set(inR, { autoAlpha: 1 }, .2)
+  .to(cover, { rotationY: -90, x: '13%', duration: .9, ease: 'power2.in' }, .2)
+  .set(cover, { autoAlpha: 0 })
+  .set(inL, { autoAlpha: 1 })
+  .to(inL, { rotationY: 0, duration: 1, ease: 'power2.out' })
+  .set(pgR, { autoAlpha: 1 }, '+=.5')
+  .to(inR, { rotationY: -90, duration: .8, ease: 'power2.in' })
+  .set(inR, { autoAlpha: 0 })
+  .set(pgL, { autoAlpha: 1 })
+  .to(pgL, { rotationY: 0, duration: .9, ease: 'power2.out' })
+  .set('.page', { autoAlpha: 1 })
+  .from('.item', { y: 30, scale: .6, autoAlpha: 0, rotation: () => gsap.utils.random(-12, 12), duration: .8, stagger: .12, ease: 'back.out(1.6)' })
+  .set('#close', { autoAlpha: 1 }, '<.5')
+  .set('#open', { pointerEvents: 'none' }, 0);
+
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) tl.timeScale(50);
+
+$('#open').onclick = () => tl.play();
+$('#close').onclick = () => { $('#close').style.visibility = 'hidden'; tl.timeScale(1.6).reverse(); };
+
+// polvo de hadas
+for (let i = 0; i < 28; i++) {
+  const s = Object.assign(document.createElement('i'), { className: 'spark' });
+  document.body.append(s);
+  gsap.set(s, { left: gsap.utils.random(0, 100) + 'vw', top: gsap.utils.random(0, 100) + 'vh', scale: gsap.utils.random(.4, 1.4) });
+  gsap.to(s, { opacity: 1, y: -30, duration: gsap.utils.random(1.5, 3.5), repeat: -1, yoyo: true, delay: gsap.utils.random(0, 4), ease: 'sine.inOut' });
+}
+</script>
+</body>
+</html>
