@@ -77,8 +77,8 @@ matchMedia('(max-aspect-ratio: 1/1)').onchange = () => location.reload(); // sho
 const T = matchMedia('(prefers-reduced-motion: reduce)').matches ? .001 : 1;
 
 const items = [
-  ['Vestido Noctua', '$48.000'], ['Vestido Peonía', '$52.000'], ['Blusa Brezo', '$36.000'],
-  ['Blusa Medianoche', '$41.000'], ['Vestido Musgo', '$54.000'],
+  ['Vestido Noctua', '$45.000'], ['Vestido Peonía', '$58.000'], ['Blusa Brezo', '$32.000'],
+  ['Blusa Medianoche', '$38.000'], ['Vestido Musgo', '$52.000'],
 ];
 // página i del libro: la primera (tapa interior | prenda 0), luego de a dos; en celular, una prenda por pantalla
 const spread = i => M ? [null, i] : i ? [2 * i - 1, 2 * i] : [null, 0];
