@@ -41,10 +41,7 @@
   #open:disabled { display: none; }
   #open:focus-visible { outline-color: #fff; }
 
-  #brand { position: fixed; top: max(2.5vh, env(safe-area-inset-top)); left: 5vw; font-style: italic; font-weight: 500; font-size: 26px; }
-  /* la bolsa es un marcapáginas colgando del borde */
-  #bag { position: fixed; top: 0; right: max(4vw, env(safe-area-inset-right)); width: 54px; padding: calc(10px + env(safe-area-inset-top)) 0 24px; display: flex; flex-direction: column; align-items: center; background: var(--seal); color: var(--paper); font-size: 14px; line-height: 1.1; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%); }
-  #bag b { font-size: 22px; font-weight: 600; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #hint { position: fixed; bottom: max(3vh, env(safe-area-inset-bottom)); width: 100%; text-align: center; font-style: italic; font-size: 19px; pointer-events: none; }
 
   /* pasar de página con teclado o lector de pantalla; a la vista solo al enfocar */
@@ -55,8 +52,7 @@
 </head>
 <body>
 
-<p id="brand">Fairyclose</p>
-<p id="bag" aria-live="polite">Bolsa<b id="n">0</b></p>
+<p class="sr" aria-live="polite">Prendas agregadas: <span id="n">0</span></p>
 
 <div id="view"><div id="stage">
   <div class="f R" id="sR"><img class="paper" alt=""><div class="pg"></div></div>
@@ -86,6 +82,7 @@ const items = [
   ['Blusa Medianoche', '$38.000'], ['Vestido Musgo', '$52.000'],
 ];
 // página i del libro: la primera (tapa interior | prenda 0), luego de a dos; en celular, una prenda por pantalla
+const added = new Set();
 const spread = i => M ? [null, i] : i ? [2 * i - 1, 2 * i] : [null, 0];
 const last = M ? items.length - 1 : Math.ceil((items.length - 1) / 2);
 const paper = i => i ? 'assets/pages.webp' : 'assets/inside.webp';
@@ -94,7 +91,7 @@ const ready = us => Promise.all(us.map(u => { const im = new Image(); im.src = u
 
 function fill(face, p, i) {
   face.querySelector('.paper').src = paper(i);
-  face.querySelector('.pg').innerHTML = items[p] ? `<img src="assets/dress-${p + 1}.webp" alt="${items[p][0]}"><h2>${items[p][0]}</h2><p>${items[p][1]}</p><button type="button" data-add aria-label="Agregar ${items[p][0]}">Agregar</button>` : '';
+  face.querySelector('.pg').innerHTML = items[p] ? `<img src="assets/dress-${p + 1}.webp" alt="${items[p][0]}"><h2>${items[p][0]}</h2><p>${items[p][1]}</p><button type="button" data-add="${p}" aria-label="${added.has(p) ? 'Agregado' : 'Agregar'} ${items[p][0]}">${added.has(p) ? 'Agregado' : 'Agregar'}</button>` : '';
 }
 const show = i => { const [l, r] = spread(i); fill(sL, l, i); fill(sR, r, i); };
 
@@ -158,8 +155,7 @@ addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; drag = fa
 addEventListener('pointerup', e => { const dx = e.clientX - x0, dy = e.clientY - y0; drag = Math.hypot(dx, dy) > 10; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1); });
 // tocar la hoja: mitad izquierda vuelve, el resto avanza (en celular, solo el tercio izquierdo vuelve)
 $('#view').addEventListener('click', e => { if (!isOpen || drag || e.target.closest('button')) return; go(e.clientX < innerWidth * (M ? .3 : .5) ? -1 : 1); });
-let n = 0;
-$('#stage').addEventListener('click', e => { if (e.target.closest('[data-add]')) $('#n').textContent = ++n; });
+$('#stage').addEventListener('click', e => { const b = e.target.closest('[data-add]'); if (!b || added.has(+b.dataset.add)) return; added.add(+b.dataset.add); b.textContent = 'Agregado'; b.setAttribute('aria-label', 'Agregado ' + items[b.dataset.add][0]); $('#n').textContent = added.size; });
 </script>
 </body>
 </html>
