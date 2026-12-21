@@ -30,8 +30,8 @@
   .pg img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
   .pg h2 { font: italic 500 2.1cqw/1.1 Gambetta, Georgia, serif; }
   .pg p { font-size: 1.6cqw; }
-  .pg button { pointer-events: auto; min-height: 44px; padding: 0 2.4cqw; border: 0; border-radius: 99px; background: var(--seal); color: var(--paper); font: inherit; font-weight: 600; font-size: 1.6cqw; cursor: pointer; }
-  .pg button:hover { background: var(--ink); }
+  .pg button { pointer-events: auto; min-height: 44px; padding: 0 2.6cqw; border-radius: 255px 18px 225px 20px / 20px 225px 18px 255px; /* trazo a mano, no píldora */ background: none; border: 2px solid var(--seal); color: var(--seal); font: italic 600 1.8cqw Gambetta, Georgia, serif; rotate: -1.5deg; cursor: pointer; }
+  .pg button:hover { background: var(--seal); color: var(--paper); }
   button:focus-visible { outline: 3px solid var(--seal); outline-offset: 3px; }
 
   #open { position: absolute; left: 28%; top: 8%; width: 46%; height: 86%; background: none; border: 0; cursor: pointer; border-radius: 1cqw; }
@@ -77,8 +77,8 @@ matchMedia('(max-aspect-ratio: 1/1)').onchange = () => location.reload(); // sho
 const T = matchMedia('(prefers-reduced-motion: reduce)').matches ? .001 : 1;
 
 const items = [
-  ['Vestido Noctua', '$45.000'], ['Vestido Peonía', '$58.000'], ['Blusa Brezo', '$32.000'],
-  ['Blusa Medianoche', '$38.000'], ['Vestido Musgo', '$52.000'],
+  ['Vestido Noctua', '$45.000', 'lo'], ['Vestido Peonía', '$58.000', 'lo'], ['Blusa Brezo', '$32.000', 'la'],
+  ['Blusa Medianoche', '$38.000', 'la'], ['Vestido Musgo', '$52.000', 'lo'],
 ];
 // página i del libro: la primera (tapa interior | prenda 0), luego de a dos; en celular, una prenda por pantalla
 const spread = i => M ? [null, i] : i ? [2 * i - 1, 2 * i] : [null, 0];
@@ -89,7 +89,7 @@ const ready = us => Promise.all(us.map(u => { const im = new Image(); im.src = u
 
 function fill(face, p, i) {
   face.querySelector('.paper').src = paper(i);
-  face.querySelector('.pg').innerHTML = items[p] ? `<img src="assets/dress-${p + 1}.webp" alt="${items[p][0]}"><h2>${items[p][0]}</h2><p>${items[p][1]}</p><button type="button" data-add aria-label="Agregar ${items[p][0]}">Agregar</button>` : '';
+  face.querySelector('.pg').innerHTML = items[p] ? `<img src="assets/dress-${p + 1}.webp" alt="${items[p][0]}"><h2>${items[p][0]}</h2><p>${items[p][1]}</p><button type="button" data-add aria-label="Me ${items[p][2]} llevo: ${items[p][0]}">Me ${items[p][2]} llevo</button>` : '';
 }
 const show = i => { const [l, r] = spread(i); fill(sL, l, i); fill(sR, r, i); };
 
