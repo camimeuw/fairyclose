@@ -17,7 +17,7 @@
   /* El escenario conserva la proporción 2000x1125 de las imágenes; todo se mide en % y cqw */
   #stage { position: absolute; left: 50%; top: 50%; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; translate: -50% -50%; container-type: inline-size; }
   /* celular: el escenario es más ancho que la pantalla; la cámara (scale + xPercent, ver JS) encuadra el libro cerrado entero y luego la hoja derecha con un borde de la izquierda */
-  @media (max-aspect-ratio: 1/1) { #stage { width: min(300vw, 190vh); } .R .pg { left: 50.6%; width: 24%; top: 14.5%; } .pg h2 { font-size: 2.3cqw; } .pg p { font-size: 1.8cqw; } }
+  @media (max-aspect-ratio: 1/1) { #stage { width: min(300vw, 190vh); } .R .pg { left: 50.6%; width: 24%; top: 14.5%; } }
 
   /* cada hoja es solo su mitad de la imagen (sin clip-path): capas más chicas y más livianas para animar en el celular */
   .f, .body, .flap { position: absolute; pointer-events: none; user-select: none; -webkit-user-drag: none; }
@@ -31,18 +31,27 @@
   .body { left: 27.5%; width: 47.5%; }
   .flap { left: 35.75%; width: 29%; transform-origin: 0 48%; }
 
-  .pg { position: absolute; display: flex; flex-direction: column; align-items: center; gap: .6cqw; text-align: center; }
+  .pg { position: absolute; }
   .L .pg { left: 24.5%; top: 19%; width: 23%; height: 64%; }
   .R .pg { left: 51.5%; top: 15.5%; width: 22.5%; height: 64%; }
-  .pg img { flex: 1; min-height: 0; width: 100%; object-fit: contain; pointer-events: none; }
-  .pg h2 { font: 400 2.2cqw/1.1 Fondamento, Georgia, serif; }
-  .pg p { font-size: 1.6cqw; }
-  /* sello de lacre */
-  .pg button { position: relative; pointer-events: auto; margin-top: -.4cqw; min-width: 62px; width: 6cqw; aspect-ratio: 1; padding: 0; border: 0; border-radius: 52% 48% 55% 45% / 47% 54% 46% 53%; background: radial-gradient(circle at 34% 28%, #b5527a 0, #8a2c58 45%, #5c1a3c 100%); color: #f6ecd8; font: 400 1.3cqw/1 Fondamento, Georgia, serif; text-shadow: 0 -1px 0 rgba(0,0,0,.35); box-shadow: inset 0 2px 3px rgba(255,255,255,.3), inset 0 -3px 5px rgba(40,5,25,.55), 0 2px 5px rgba(46,26,61,.4); cursor: pointer; }
-  .pg button::after { content: ""; position: absolute; inset: 7%; border: 1.5px solid rgba(246, 236, 216, .28); border-radius: 50%; pointer-events: none; }
-  .pg button:hover { filter: brightness(1.12); }
-  @media (max-aspect-ratio: 1/1) { .pg button { min-width: 70px; font-size: 1.45cqw; } }
-  .pg button:active { box-shadow: inset 0 3px 6px rgba(40,5,25,.6); }
+  /* prendas sueltas sobre la hoja: sin nombre ni precio, se ven al tocarlas */
+  .gm { position: absolute; pointer-events: auto; padding: 0; border: 0; background: none; cursor: pointer; }
+  .gm img { display: block; width: 100%; height: auto; pointer-events: none; }
+  .gm:hover { filter: brightness(1.06); }
+
+  /* tarjeta de producto */
+  #card { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(46, 26, 61, .5); }
+  #card[hidden] { display: none; }
+  .sheet { position: relative; width: min(86vw, 380px); max-height: 94vh; padding: 24px 22px 22px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; background: var(--paper); border-radius: 6px; box-shadow: 0 14px 40px rgba(46, 26, 61, .5), inset 0 0 36px rgba(150, 110, 60, .28); }
+  .sheet img { max-width: 100%; max-height: 44vh; min-height: 0; object-fit: contain; }
+  .sheet h2 { font: 400 28px/1.1 Fondamento, Georgia, serif; }
+  .sheet p { font-size: 21px; }
+  .x { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font: 300 34px/1 system-ui, sans-serif; cursor: pointer; }
+  /* botón: etiqueta de papel calado (imagen); el texto queda para lectores de pantalla */
+  .add { position: relative; width: 78%; aspect-ratio: 4.5; margin-top: 10px; padding: 0; border: 0; background: url(assets/agregar.webp?v=5) center / contain no-repeat; color: transparent; font-size: 0; filter: drop-shadow(0 2px 2px rgba(46, 26, 61, .25)); cursor: pointer; }
+  .add:hover { filter: drop-shadow(0 2px 2px rgba(46, 26, 61, .25)) brightness(1.05); }
+  .add.on { opacity: .55; cursor: default; }
+  .add.on::after { content: "✓"; position: absolute; right: 13%; top: 50%; transform: translateY(-50%); font: 700 26px/1 Fondamento, serif; color: var(--ink); }
   button { -webkit-appearance: none; appearance: none; }
   button:focus:not(:focus-visible) { outline: none; }
   button:focus-visible { outline: 3px solid var(--seal); outline-offset: 3px; }
@@ -74,6 +83,14 @@
   <button id="open" aria-label="Abrir el libro"></button>
 </div></div>
 
+<div id="card" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Prenda">
+    <button type="button" class="x" aria-label="Cerrar">×</button>
+    <img alt=""><h2></h2><p></p>
+    <button type="button" class="add"></button>
+  </div>
+</div>
+
 <p id="hint">Tocá el libro para abrirlo</p>
 <button class="step" id="prev" aria-label="Página anterior" disabled>Anterior</button>
 <button class="step" id="next" aria-label="Página siguiente" disabled>Siguiente</button>
@@ -91,12 +108,14 @@ const items = [
   ['Vestido Noctua', '$45.000'], ['Vestido Peonía', '$58.000'], ['Blusa Brezo', '$32.000'],
   ['Blusa Medianoche', '$38.000'], ['Vestido Musgo', '$52.000'],
 ];
-// página i del libro: la primera (tapa interior | prenda 0), luego de a dos; en celular, una prenda por pantalla
+// hojas del libro: cada una lleva varias prendas sueltas; la primera hoja queda a la derecha de la tapa interior, luego de a dos; en celular, una hoja por pantalla
+const pages = [[0, 1], [2], [3, 4]];
+const lay = { 1: [[11, 16, 78, 2]], 2: [[0, 2, 62, -4], [38, 47, 62, 3]] }; // izquierda %, arriba %, ancho %, giro°
 const added = new Set();
 const spread = i => M ? [null, i] : i ? [2 * i - 1, 2 * i] : [null, 0];
-const last = M ? items.length - 1 : Math.ceil((items.length - 1) / 2);
+const last = M ? pages.length - 1 : Math.ceil((pages.length - 1) / 2);
 const dress = p => `assets/dress-${p + 1}.webp?v=5`;
-const urls = i => spread(i).filter(p => p != null && items[p]).map(dress);
+const urls = i => spread(i).filter(p => p != null && pages[p]).flatMap(p => pages[p]).map(dress);
 const ready = us => Promise.all(us.map(u => { const im = new Image(); im.src = u; return im.decode().catch(() => {}); }));
 // papel de cada hoja: la imagen ya decodificada queda puesta en cada cara y solo se alterna cuál se ve (así no se cambia ni se decodifica nada mientras se anima)
 const faces = [sR, sL, tF, tB];
@@ -105,7 +124,7 @@ let pagesReady;
 
 function fill(face, p, i) {
   face.toggleAttribute('data-in', i === 0);
-  face.querySelector('.pg').innerHTML = items[p] ? `<img src="${dress(p)}" alt="${items[p][0]}"><h2>${items[p][0]}</h2><p>${items[p][1]}</p><button type="button" data-add="${p}" aria-label="${added.has(p) ? 'Agregado' : 'Agregar'} ${items[p][0]}">${added.has(p) ? 'Agregado' : 'Agregar'}</button>` : '';
+  face.querySelector('.pg').innerHTML = pages[p] ? pages[p].map((g, k) => { const [l, t, w, r] = lay[pages[p].length][k]; return `<button type="button" class="gm" data-g="${g}" aria-label="${items[g][0]}, ${items[g][1]}" style="left:${l}%;top:${t}%;width:${w}%;transform:rotate(${r}deg)"><img src="${dress(g)}" alt=""></button>`; }).join('') : '';
 }
 const show = i => { const [l, r] = spread(i); fill(sL, l, i); fill(sR, r, i); };
 
@@ -118,9 +137,9 @@ const cam1 = { scale: Math.min(1, .92 * innerWidth / (.3425 * W), .72 * innerHei
 if (M) gsap.set(stage, cam0); // GSAP ya leyó el -50% del CSS translate
 gsap.set(tF, { rotationY: 0 });
 
-let s = 0, busy = false, isOpen = false;
+let s = 0, busy = false, isOpen = false, cardOpen = false, closing = false, opener;
 // el ticker de GSAP sigue pidiendo cuadros un rato después de animar: lo dormimos para que en reposo no corra nada
-const sync = () => { gsap.ticker.sleep(); $('#prev').disabled = !isOpen; $('#next').disabled = !isOpen || s === last; $('#open').disabled = isOpen; $('#hint').textContent = isOpen ? 'Deslizá o tocá la hoja' : 'Tocá el libro para abrirlo'; };
+const sync = () => { gsap.ticker.sleep(); $('#prev').disabled = !isOpen; $('#next').disabled = !isOpen || s === last; $('#open').disabled = isOpen; $('#hint').textContent = isOpen ? 'Tocá una prenda para verla' : 'Tocá el libro para abrirlo'; };
 const run = build => new Promise(done => build(gsap.timeline({ onComplete: done, onReverseComplete: done })));
 
 // abrir: la tapa delantera gira sola, el cuerpo cerrado se disuelve en las hojas y la tapa interior cae a la izquierda
@@ -144,7 +163,7 @@ async function closeBook() {
 }
 
 async function go(d) {
-  if (busy) return;
+  if (busy || cardOpen) return;
   if (!isOpen) return d > 0 ? openBook() : 0;
   if (d < 0 && s === 0) return closeBook();
   const t = s + d; if (t < 0 || t > last) return;
@@ -170,7 +189,28 @@ addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; drag = fa
 addEventListener('pointerup', e => { const dx = e.clientX - x0, dy = e.clientY - y0; drag = Math.hypot(dx, dy) > 10; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1); });
 // tocar la hoja: mitad izquierda vuelve, el resto avanza (en celular, solo el tercio izquierdo vuelve)
 $('#view').addEventListener('click', e => { if (!isOpen || drag || e.target.closest('button')) return; go(e.clientX < innerWidth * (M ? .3 : .5) ? -1 : 1); });
-$('#stage').addEventListener('click', e => { const b = e.target.closest('[data-add]'); if (!b || added.has(+b.dataset.add)) return; added.add(+b.dataset.add); b.textContent = 'Agregado'; b.setAttribute('aria-label', 'Agregado ' + items[b.dataset.add][0]); $('#n').textContent = added.size; });
+// tarjeta de producto: aparece solo al tocar una prenda (0.4-0.5 s, solo transform y opacity)
+const card = $('#card'), sheet = card.querySelector('.sheet'), add = card.querySelector('.add');
+const paint = g => { const on = added.has(g); add.classList.toggle('on', on); add.dataset.g = g; add.textContent = on ? 'Agregado' : 'Agregar'; add.setAttribute('aria-label', `${on ? 'Agregado' : 'Agregar'} ${items[g][0]}`); };
+function openCard(g, from) {
+  if (cardOpen || busy) return;
+  cardOpen = true; opener = from;
+  sheet.querySelector('img').src = dress(g); sheet.querySelector('img').alt = items[g][0];
+  sheet.querySelector('h2').textContent = items[g][0]; sheet.querySelector('p').textContent = items[g][1]; paint(g);
+  card.hidden = false; $('#view').inert = true;
+  gsap.fromTo(card, { opacity: 0 }, { opacity: 1, duration: .4 * T, ease: 'none' });
+  gsap.fromTo(sheet, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: .5 * T, ease: 'power2.out', onComplete: sync });
+  card.querySelector('.x').focus();
+}
+function closeCard() {
+  if (!cardOpen || closing) return; closing = true;
+  gsap.to(sheet, { y: 24, opacity: 0, duration: .4 * T, ease: 'power2.in' });
+  gsap.to(card, { opacity: 0, duration: .4 * T, ease: 'none', onComplete() { card.hidden = true; $('#view').inert = false; cardOpen = closing = false; opener && opener.focus(); sync(); } });
+}
+card.addEventListener('click', e => { if (e.target === card || e.target.closest('.x')) closeCard(); });
+add.addEventListener('click', () => { const g = +add.dataset.g; if (added.has(g)) return; added.add(g); paint(g); $('#n').textContent = added.size; });
+$('#stage').addEventListener('click', e => { const b = e.target.closest('.gm'); if (b) openCard(+b.dataset.g, b); });
+addEventListener('keydown', e => { if (e.key === 'Escape') closeCard(); });
 </script>
 </body>
 </html>
