@@ -15,8 +15,8 @@
   #view { position: fixed; inset: 0; overflow: hidden; } /* el escenario de celular es más ancho que la pantalla: que no agrande el viewport */
   /* El escenario conserva la proporción 2000x1125 de las imágenes; todo se mide en % y cqw */
   #stage { position: absolute; left: 50%; top: 50%; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; translate: -50% -50%; container-type: inline-size; }
-  /* celular: el escenario se dibuja a 300vw (tamaño de la hoja abierta) y cerrado se achica a 2/3 para que el libro entre entero */
-  @media (max-aspect-ratio: 1/1) { #stage { width: min(300vw, 160vh); } .L { display: none; } .R .pg { left: 50.6%; width: 24%; top: 14.5%; } }
+  /* celular: el escenario es más ancho que la pantalla; la cámara (scale + xPercent, ver JS) encuadra el libro cerrado entero y luego la hoja derecha con un borde de la izquierda */
+  @media (max-aspect-ratio: 1/1) { #stage { width: min(300vw, 190vh); } .R .pg { left: 50.6%; width: 24%; top: 14.5%; } .pg h2 { font-size: 2.3cqw; } .pg p { font-size: 1.8cqw; } .pg button { min-height: 54px; font-size: 1.9cqw; } }
 
   .f, .cover { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none; -webkit-user-drag: none; }
   .f { opacity: 0; transform-origin: 49.3% 50%; }
@@ -31,8 +31,10 @@
   .pg img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
   .pg h2 { font: italic 500 2.1cqw/1.1 Gambetta, Georgia, serif; }
   .pg p { font-size: 1.6cqw; }
-  .pg button { pointer-events: auto; min-height: 44px; padding: 0 1cqw; border: 0; background: none; color: var(--seal); font: italic 600 1.7cqw Gambetta, Georgia, serif; text-decoration: underline wavy; text-decoration-thickness: 1.5px; text-underline-offset: .28em; cursor: pointer; }
-  .pg button:hover { color: var(--ink); }
+  /* etiqueta cosida: tela violeta con puntadas */
+  .pg button { position: relative; pointer-events: auto; min-height: 46px; padding: 0 3.4cqw; border: 0; border-radius: 3px; background: var(--seal); color: var(--paper); font: italic 600 1.55cqw Gambetta, Georgia, serif; cursor: pointer; }
+  .pg button::after { content: ""; position: absolute; inset: 4px; border: 1.5px dashed rgba(246, 236, 216, .75); border-radius: 2px; pointer-events: none; }
+  .pg button:hover { background: var(--ink); }
   button:focus-visible { outline: 3px solid var(--seal); outline-offset: 3px; }
 
   #open { position: absolute; left: 28%; top: 8%; width: 46%; height: 86%; background: none; border: 0; cursor: pointer; border-radius: 1cqw; }
@@ -41,17 +43,14 @@
 
   #brand { position: fixed; top: max(2.5vh, env(safe-area-inset-top)); left: 5vw; font-style: italic; font-weight: 500; font-size: 26px; }
   /* la bolsa es un marcapáginas colgando del borde */
-  #bag { position: fixed; top: 0; right: max(4vw, env(safe-area-inset-right)); padding-top: calc(16px + env(safe-area-inset-top)) !important; width: 62px; padding: 16px 0 30px; display: flex; flex-direction: column; align-items: center; background: var(--seal); color: var(--paper); font-size: 15px; line-height: 1.15; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%); }
-  #bag b { font-size: 24px; font-weight: 600; }
+  #bag { position: fixed; top: 0; right: max(4vw, env(safe-area-inset-right)); width: 54px; padding: calc(10px + env(safe-area-inset-top)) 0 24px; display: flex; flex-direction: column; align-items: center; background: var(--seal); color: var(--paper); font-size: 14px; line-height: 1.1; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%); }
+  #bag b { font-size: 22px; font-weight: 600; }
   #hint { position: fixed; bottom: max(3vh, env(safe-area-inset-bottom)); width: 100%; text-align: center; font-style: italic; font-size: 19px; pointer-events: none; }
 
-  /* esquinas dobladas: tocar la punta pasa de página */
-  .corner { position: absolute; width: 5.5%; aspect-ratio: 1; border: 0; background-color: transparent; cursor: pointer; }
-  #next { left: 69.2%; top: 74%; clip-path: polygon(100% 0, 100% 100%, 0 100%); background: linear-gradient(135deg, rgba(70,45,20,.4) 50%, #e6d6ae 56%, #f8efd9 100%); }
-  #prev { left: 22.3%; top: 75%; clip-path: polygon(0 0, 100% 100%, 0 100%); background: linear-gradient(225deg, rgba(70,45,20,.4) 50%, #e6d6ae 56%, #f8efd9 100%); }
-  .corner:focus-visible { clip-path: none; }
-  .corner:disabled { opacity: 0; pointer-events: none; }
-  @media (max-aspect-ratio: 1/1) { #prev { left: 50.8%; top: 75%; } #next { top: 75%; } }
+  /* pasar de página con teclado o lector de pantalla; a la vista solo al enfocar */
+  .step { position: fixed; bottom: 8px; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+  .step:focus-visible { width: auto; height: auto; padding: 8px 14px; opacity: 1; background: var(--ink); color: var(--paper); border: 0; font: inherit; }
+  #prev { left: 8px; } #next { right: 8px; }
 </style>
 </head>
 <body>
@@ -66,11 +65,12 @@
   <div class="f L" id="tB" inert aria-hidden="true"><img class="paper" alt=""><div class="pg"></div></div>
   <img class="cover" src="assets/cover.webp" alt="A Fairy's secret closet">
   <button id="open" aria-label="Abrir el libro"></button>
-  <button class="corner" id="prev" aria-label="Página anterior" disabled></button>
-  <button class="corner" id="next" aria-label="Página siguiente" disabled></button>
+  
 </div></div>
 
 <p id="hint">Tocá el libro para abrirlo</p>
+<button class="step" id="prev" aria-label="Página anterior" disabled>Anterior</button>
+<button class="step" id="next" aria-label="Página siguiente" disabled>Siguiente</button>
 
 <script src="vendor/gsap.min.js"></script>
 <script>
@@ -100,22 +100,26 @@ const show = i => { const [l, r] = spread(i); fill(sL, l, i); fill(sR, r, i); };
 
 gsap.set([cover, sL, sR, tF, tB], { transformPerspective: 2400 });
 gsap.set([sL, tB], { rotationY: 90 });
-if (M) gsap.set('#stage', { scale: 2 / 3, xPercent: -50.7 }); // libro cerrado entero en pantalla
+// cámara de celular: cerrado, el libro entero (90% del ancho); abierto, la hoja derecha con su pila y un borde de la izquierda
+const stage = $('#stage'), W = stage.offsetWidth;
+const cam0 = { scale: Math.min(.8, .9 * innerWidth / (.45 * W)), xPercent: -50.7 };
+const cam1 = { scale: Math.min(1, .92 * innerWidth / (.3425 * W), .72 * innerHeight / (.43 * W)), xPercent: -64.1 };
+if (M) gsap.set(stage, cam0); // GSAP ya leyó el -50% del CSS translate
 gsap.set(tF, { rotationY: 0 });
 
 let s = 0, busy = false, isOpen = false;
 // el ticker de GSAP sigue pidiendo cuadros un rato después de animar: lo dormimos para que en reposo no corra nada
-const sync = () => { gsap.ticker.sleep(); $('#prev').disabled = !isOpen; $('#next').disabled = !isOpen || s === last; $('#open').disabled = isOpen; $('#hint').textContent = isOpen ? 'Tocá la hoja para seguir' : 'Tocá el libro para abrirlo'; };
+const sync = () => { gsap.ticker.sleep(); $('#prev').disabled = !isOpen; $('#next').disabled = !isOpen || s === last; $('#open').disabled = isOpen; $('#hint').textContent = isOpen ? 'Deslizá o tocá la hoja' : 'Tocá el libro para abrirlo'; };
 const run = build => new Promise(done => build(gsap.timeline({ onComplete: done, onReverseComplete: done })));
 
 // abrir: la tapa gira, aparece la hoja derecha y la izquierda cae
 const openTl = gsap.timeline({ paused: true })
   .set(sR, { opacity: 1 })
-  .to(cover, { rotationY: -90, x: '13%', duration: (M ? .6 : .4) * T, ease: 'power2.in' })
+  .to(cover, { rotationY: -90, x: '13%', duration: .4 * T, ease: 'power2.in' })
   .set(cover, { opacity: 0 })
-  .set(sL, { opacity: 1 });
-if (M) openTl.to('#stage', { xPercent: -65, scale: .94, duration: .6 * T, ease: 'power2.inOut' }, 0); // la cámara se acerca a la hoja derecha (GSAP ya leyó el -50% del CSS translate)
-else openTl.to(sL, { rotationY: 0, duration: .4 * T, ease: 'power2.out' });
+  .set(sL, { opacity: 1 })
+  .to(sL, { rotationY: 0, duration: .4 * T, ease: 'power2.out' });
+if (M) openTl.to(stage, { ...cam1, duration: .8 * T, ease: 'power1.inOut' }, 0); // la cámara se acerca durante toda la apertura
 const play = (tl, back) => new Promise(r => { tl.eventCallback(back ? 'onReverseComplete' : 'onComplete', r); back ? tl.reverse() : tl.play(); });
 
 async function openBook() {
@@ -133,14 +137,14 @@ async function go(d) {
   if (d < 0 && s === 0) return closeBook();
   const t = s + d; if (t < 0 || t > last) return;
   busy = true; await ready(urls(t));
-  const [cl, cr] = spread(s), [nl, nr] = spread(t), half = (M ? .5 : .35) * T;
+  const [cl, cr] = spread(s), [nl, nr] = spread(t), half = .35 * T;
   const hide = el => { gsap.set(el, { opacity: 0 }); el.querySelector('.pg').innerHTML = ''; };
   if (d > 0) { fill(tF, cr, s); fill(tB, nl, t); fill(sR, nr, t); }
   else { fill(tB, cl, s); fill(tF, nr, t); fill(sL, nl, t); }
   await run(tl => d > 0
     ? tl.set(tF, { opacity: 1, rotationY: 0 }).to(tF, { rotationY: -90, duration: half, ease: 'power1.in' }).set(tF, { opacity: 0 })
-        .set(tB, { opacity: M ? 0 : 1, rotationY: 90 }).to(tB, { rotationY: 0, duration: M ? 0 : half, ease: 'power1.out' })
-    : tl.set(tB, { opacity: M ? 0 : 1, rotationY: 0 }).to(tB, { rotationY: 90, duration: M ? 0 : half, ease: 'power1.in' }).set(tB, { opacity: 0 })
+        .set(tB, { opacity: 1, rotationY: 90 }).to(tB, { rotationY: 0, duration: half, ease: 'power1.out' })
+    : tl.set(tB, { opacity: 1, rotationY: 0 }).to(tB, { rotationY: 90, duration: half, ease: 'power1.in' }).set(tB, { opacity: 0 })
         .set(tF, { opacity: 1, rotationY: -90 }).to(tF, { rotationY: 0, duration: half, ease: 'power1.out' }));
   s = t; show(s); hide(tF); hide(tB); busy = false; sync(); if (s < last) ready(urls(s + 1));
 }
