@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fairyclose · A fairy's secret closet</title>
-<link rel="preload" as="image" href="assets/cover.webp?v=3">
+<link rel="preload" as="image" href="assets/cover.webp?v=5">
 <style>
-  @font-face { font-family: Gambetta; src: url(vendor/gambetta.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
-  @font-face { font-family: Gambetta; font-style: italic; src: url(vendor/gambetta-italic.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
+  @font-face { font-family: Fondamento; src: url(vendor/fondamento.woff2) format("woff2"); font-display: swap; }
+  @font-face { font-family: Fondamento; font-style: italic; src: url(vendor/fondamento-italic.woff2) format("woff2"); font-display: swap; }
   :root { --ink: #2e1a3d; --seal: #5a3a78; --paper: #f6ecd8; }
   * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
   ::selection { background: transparent; }
-  html, body { height: 100%; overflow: hidden; background: #a396aa url(assets/bg.webp) center / cover; color: var(--ink); font-family: Gambetta, Georgia, serif; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  html, body { height: 100%; overflow: hidden; background: #a396aa url(assets/bg.webp) center / cover; color: var(--ink); font-family: Fondamento, Georgia, serif; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
   #view { position: fixed; inset: 0; overflow: hidden; } /* el escenario de celular es más ancho que la pantalla: que no agrande el viewport */
   /* El escenario conserva la proporción 2000x1125 de las imágenes; todo se mide en % y cqw */
   #stage { position: absolute; left: 50%; top: 50%; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; translate: -50% -50%; container-type: inline-size; }
   /* celular: el escenario es más ancho que la pantalla; la cámara (scale + xPercent, ver JS) encuadra el libro cerrado entero y luego la hoja derecha con un borde de la izquierda */
-  @media (max-aspect-ratio: 1/1) { #stage { width: min(300vw, 190vh); } .R .pg { left: 50.6%; width: 24%; top: 14.5%; } .pg h2 { font-size: 2.3cqw; } .pg p { font-size: 1.8cqw; } .pg button { min-height: 54px; font-size: 1.9cqw; } }
+  @media (max-aspect-ratio: 1/1) { #stage { width: min(300vw, 190vh); } .R .pg { left: 50.6%; width: 24%; top: 14.5%; } .pg h2 { font-size: 2.3cqw; } .pg p { font-size: 1.8cqw; } }
 
   /* cada hoja es solo su mitad de la imagen (sin clip-path): capas más chicas y más livianas para animar en el celular */
   .f, .body, .flap { position: absolute; pointer-events: none; user-select: none; -webkit-user-drag: none; }
@@ -35,12 +35,14 @@
   .L .pg { left: 24.5%; top: 19%; width: 23%; height: 64%; }
   .R .pg { left: 51.5%; top: 15.5%; width: 22.5%; height: 64%; }
   .pg img { flex: 1; min-height: 0; width: 100%; object-fit: contain; pointer-events: none; }
-  .pg h2 { font: italic 500 2.1cqw/1.1 Gambetta, Georgia, serif; }
+  .pg h2 { font: 400 2.2cqw/1.1 Fondamento, Georgia, serif; }
   .pg p { font-size: 1.6cqw; }
-  /* etiqueta cosida: tela violeta con puntadas */
-  .pg button { position: relative; pointer-events: auto; min-height: 46px; padding: 0 3.4cqw; border: 0; border-radius: 3px; background: var(--seal); color: var(--paper); font: italic 600 1.55cqw Gambetta, Georgia, serif; cursor: pointer; }
-  .pg button::after { content: ""; position: absolute; inset: 4px; border: 1.5px dashed rgba(246, 236, 216, .75); border-radius: 2px; pointer-events: none; }
-  .pg button:hover { background: var(--ink); }
+  /* sello de lacre */
+  .pg button { position: relative; pointer-events: auto; margin-top: -.4cqw; min-width: 62px; width: 6cqw; aspect-ratio: 1; padding: 0; border: 0; border-radius: 52% 48% 55% 45% / 47% 54% 46% 53%; background: radial-gradient(circle at 34% 28%, #b5527a 0, #8a2c58 45%, #5c1a3c 100%); color: #f6ecd8; font: 400 1.3cqw/1 Fondamento, Georgia, serif; text-shadow: 0 -1px 0 rgba(0,0,0,.35); box-shadow: inset 0 2px 3px rgba(255,255,255,.3), inset 0 -3px 5px rgba(40,5,25,.55), 0 2px 5px rgba(46,26,61,.4); cursor: pointer; }
+  .pg button::after { content: ""; position: absolute; inset: 7%; border: 1.5px solid rgba(246, 236, 216, .28); border-radius: 50%; pointer-events: none; }
+  .pg button:hover { filter: brightness(1.12); }
+  @media (max-aspect-ratio: 1/1) { .pg button { min-width: 70px; font-size: 1.45cqw; } }
+  .pg button:active { box-shadow: inset 0 3px 6px rgba(40,5,25,.6); }
   button { -webkit-appearance: none; appearance: none; }
   button:focus:not(:focus-visible) { outline: none; }
   button:focus-visible { outline: 3px solid var(--seal); outline-offset: 3px; }
@@ -67,8 +69,8 @@
   <div class="f L" id="sL"><img class="paper in" alt=""><img class="paper pp" alt=""><div class="pg"></div></div>
   <div class="f R" id="tF" inert aria-hidden="true"><img class="paper in" alt=""><img class="paper pp" alt=""><div class="pg"></div></div>
   <div class="f L" id="tB" inert aria-hidden="true"><img class="paper in" alt=""><img class="paper pp" alt=""><div class="pg"></div></div>
-  <img class="body" id="closed" src="assets/cover.webp?v=3" alt="A Fairy's secret closet">
-  <img class="flap" id="flap" src="assets/flap.webp?v=3" alt="">
+  <img class="body" id="closed" src="assets/cover.webp?v=5" alt="A Fairy's secret closet">
+  <img class="flap" id="flap" src="assets/flap.webp?v=5" alt="">
   <button id="open" aria-label="Abrir el libro"></button>
 </div></div>
 
@@ -93,12 +95,12 @@ const items = [
 const added = new Set();
 const spread = i => M ? [null, i] : i ? [2 * i - 1, 2 * i] : [null, 0];
 const last = M ? items.length - 1 : Math.ceil((items.length - 1) / 2);
-const dress = p => `assets/dress-${p + 1}.webp?v=3`;
+const dress = p => `assets/dress-${p + 1}.webp?v=5`;
 const urls = i => spread(i).filter(p => p != null && items[p]).map(dress);
 const ready = us => Promise.all(us.map(u => { const im = new Image(); im.src = u; return im.decode().catch(() => {}); }));
 // papel de cada hoja: la imagen ya decodificada queda puesta en cada cara y solo se alterna cuál se ve (así no se cambia ni se decodifica nada mientras se anima)
 const faces = [sR, sL, tF, tB];
-const papers = kind => Promise.all(faces.map(f => { const im = f.querySelector('.' + kind); im.src = `assets/${kind === 'in' ? 'inside' : 'pages'}-${f.classList.contains('L') ? 'l' : 'r'}.webp?v=3`; return im.decode().catch(() => {}); }));
+const papers = kind => Promise.all(faces.map(f => { const im = f.querySelector('.' + kind); im.src = `assets/${kind === 'in' ? 'inside' : 'pages'}-${f.classList.contains('L') ? 'l' : 'r'}.webp?v=5`; return im.decode().catch(() => {}); }));
 let pagesReady;
 
 function fill(face, p, i) {
