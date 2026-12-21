@@ -36,21 +36,21 @@
   .R .pg { left: 51.5%; top: 15.5%; width: 22.5%; height: 64%; }
   /* prendas sueltas sobre la hoja: sin nombre ni precio, se ven al tocarlas */
   .gm { position: absolute; pointer-events: auto; padding: 0; border: 0; background: none; cursor: pointer; }
-  .gm img { display: block; width: 100%; height: auto; pointer-events: none; }
+  .gm img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
   .gm:hover { filter: brightness(1.06); }
 
   /* ficha de producto: sin tarjeta, la prenda y los datos flotan sobre el fondo difuminado */
   #card { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 14px; }
   #card[hidden] { display: none; }
   .veil { position: absolute; inset: 0; background: rgba(238, 228, 244, .74); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-  .sheet { outline: none; position: relative; width: min(880px, 100%); max-height: 100%; display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "head info" "gal info"; grid-template-rows: auto 1fr; gap: 6px 40px; align-items: center; }
-  .sheet h2 { grid-area: head; align-self: end; font: 400 clamp(32px, 4vw, 46px)/1.05 Fondamento, Georgia, serif; padding-right: 44px; }
-  .sheet img { grid-area: gal; justify-self: center; max-width: 100%; max-height: 62vh; min-height: 0; object-fit: contain; }
+  .sheet { outline: none; position: relative; width: min(620px, 100%); max-height: 100%; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-areas: "head info" "gal info"; grid-template-rows: auto 1fr; gap: 6px 28px; align-items: center; }
+  .sheet h2 { grid-area: head; align-self: end; font: 400 clamp(28px, 3vw, 38px)/1.05 Fondamento, Georgia, serif; }
+  .sheet img { grid-area: gal; justify-self: center; width: 100%; max-width: 62vh; aspect-ratio: 1; object-fit: contain; }
   .info { grid-area: info; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-  .sheet p { font-size: 26px; color: var(--seal); }
+  .sheet p { font-size: 24px; color: var(--seal); }
   .x { position: absolute; top: 0; right: 0; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .75); color: var(--ink); cursor: pointer; display: grid; place-items: center; }
   .x svg { width: 16px; }
-  @media (max-aspect-ratio: 1/1) { .sheet { grid-template-columns: 1fr; grid-template-areas: "head" "gal" "info"; grid-template-rows: auto; gap: 4px; text-align: center; } .sheet h2 { padding: 0 48px; align-self: center; } .sheet img { max-height: 48vh; } .info { align-items: center; } }
+  @media (max-aspect-ratio: 1/1) { .sheet { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "gal" "info"; grid-template-rows: auto; gap: 4px; text-align: center; } .sheet h2 { padding: 0 48px; align-self: center; } .sheet img { width: min(72vw, 40vh); max-width: none; } .info { align-items: center; } }
   /* botón: etiqueta de papel calado (imagen); el texto queda para lectores de pantalla */
   .add { position: relative; width: min(100%, 290px); aspect-ratio: 4.5; margin-top: 10px; padding: 0; border: 0; background: url(assets/agregar.webp?v=6) center / contain no-repeat; color: transparent; font-size: 0; filter: drop-shadow(0 2px 2px rgba(46, 26, 61, .25)); cursor: pointer; }
   .add:hover { filter: drop-shadow(0 2px 2px rgba(46, 26, 61, .25)) brightness(1.05); }
@@ -115,7 +115,7 @@ const items = [
 ];
 // hojas del libro: cada una lleva varias prendas sueltas; la primera hoja queda a la derecha de la tapa interior, luego de a dos; en celular, una hoja por pantalla
 const pages = [[0, 1], [2], [3, 4]];
-const lay = { 1: [[11, 16, 78, 2]], 2: [[0, 2, 62, -4], [38, 47, 62, 3]] }; // izquierda %, arriba %, ancho %, giro°
+const lay = { 1: [[6, 8, 88, 84, 2]], 2: [[0, 0, 64, 52, -4], [36, 48, 64, 52, 3]] }; // izquierda %, arriba %, ancho %, alto % (la prenda se ajusta dentro de la caja, nunca se sale de la hoja), giro°
 const added = new Set();
 const spread = i => M ? [null, i] : i ? [2 * i - 1, 2 * i] : [null, 0];
 const last = M ? pages.length - 1 : Math.ceil((pages.length - 1) / 2);
@@ -129,7 +129,7 @@ let pagesReady;
 
 function fill(face, p, i) {
   face.toggleAttribute('data-in', i === 0);
-  face.querySelector('.pg').innerHTML = pages[p] ? pages[p].map((g, k) => { const [l, t, w, r] = lay[pages[p].length][k]; return `<button type="button" class="gm" data-g="${g}" aria-label="${items[g][0]}, ${items[g][1]}" style="left:${l}%;top:${t}%;width:${w}%;transform:rotate(${r}deg)"><img src="${dress(g)}" alt=""></button>`; }).join('') : '';
+  face.querySelector('.pg').innerHTML = pages[p] ? pages[p].map((g, k) => { const [l, t, w, h, r] = lay[pages[p].length][k]; return `<button type="button" class="gm" data-g="${g}" aria-label="${items[g][0]}, ${items[g][1]}" style="left:${l}%;top:${t}%;width:${w}%;height:${h}%;transform:rotate(${r}deg)"><img src="${dress(g)}" alt=""></button>`; }).join('') : '';
 }
 const show = i => { const [l, r] = spread(i); fill(sL, l, i); fill(sR, r, i); };
 
@@ -141,6 +141,7 @@ const cam0 = { scale: Math.min(.8, .9 * innerWidth / (.45 * W)), xPercent: -50.7
 const cam1 = { scale: Math.min(1, .92 * innerWidth / (.3425 * W), .72 * innerHeight / (.43 * W)), xPercent: -64.1 };
 if (M) gsap.set(stage, cam0); // GSAP ya leyó el -50% del CSS translate
 gsap.set(tF, { rotationY: 0 });
+const pgR = sR.querySelector('.pg'); gsap.set(pgR, { opacity: 0 }); // las prendas entran cuando la tapa ya abrió, no asomando por fuera del libro
 
 let s = 0, busy = false, isOpen = false, cardOpen = false, closing = false, opener;
 // el ticker de GSAP sigue pidiendo cuadros un rato después de animar: lo dormimos para que en reposo no corra nada
@@ -154,7 +155,8 @@ const openTl = gsap.timeline({ paused: true })
   .to(flap, { rotationY: -90, x: '46%', duration: .4 * T, ease: 'power2.in' }, 0)
   .set(flap, { opacity: 0 })
   .set(sL, { opacity: 1 })
-  .to(sL, { rotationY: 0, duration: .4 * T, ease: 'power2.out' });
+  .to(sL, { rotationY: 0, duration: .4 * T, ease: 'power2.out' })
+  .to(pgR, { opacity: 1, duration: .25 * T, ease: 'none' }, .55 * T);
 if (M) openTl.to(stage, { ...cam1, duration: .8 * T, ease: 'power1.inOut' }, 0); // la cámara se acerca durante toda la apertura
 const play = (tl, back) => new Promise(r => { tl.eventCallback(back ? 'onReverseComplete' : 'onComplete', r); back ? tl.reverse() : tl.play(); });
 
