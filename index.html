@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fairyclose · A fairy's secret closet</title>
-<link rel="preload" as="image" href="assets/cover.webp">
+<link rel="preload" as="image" href="assets/cover.webp?v=3">
 <style>
   @font-face { font-family: Gambetta; src: url(vendor/gambetta.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
   @font-face { font-family: Gambetta; font-style: italic; src: url(vendor/gambetta-italic.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
   :root { --ink: #2e1a3d; --seal: #5a3a78; --paper: #f6ecd8; }
-  * { box-sizing: border-box; margin: 0; }
-  html, body { height: 100%; overflow: hidden; background: #a396aa url(assets/bg.webp) center / cover; color: var(--ink); font-family: Gambetta, Georgia, serif; touch-action: pan-y; }
+  * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
+  ::selection { background: transparent; }
+  html, body { height: 100%; overflow: hidden; background: #a396aa url(assets/bg.webp) center / cover; color: var(--ink); font-family: Gambetta, Georgia, serif; touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
   #view { position: fixed; inset: 0; overflow: hidden; } /* el escenario de celular es más ancho que la pantalla: que no agrande el viewport */
   /* El escenario conserva la proporción 2000x1125 de las imágenes; todo se mide en % y cqw */
@@ -18,23 +19,30 @@
   /* celular: el escenario es más ancho que la pantalla; la cámara (scale + xPercent, ver JS) encuadra el libro cerrado entero y luego la hoja derecha con un borde de la izquierda */
   @media (max-aspect-ratio: 1/1) { #stage { width: min(300vw, 190vh); } .R .pg { left: 50.6%; width: 24%; top: 14.5%; } .pg h2 { font-size: 2.3cqw; } .pg p { font-size: 1.8cqw; } .pg button { min-height: 54px; font-size: 1.9cqw; } }
 
-  .f, .cover { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none; -webkit-user-drag: none; }
-  .f { opacity: 0; transform-origin: 49.3% 50%; }
-  .cover { transform-origin: 36% 50%; }
-  .paper { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .L .paper { clip-path: inset(0 50.7% 0 0); }
-  .R .paper { clip-path: inset(0 0 0 49.3%); }
+  /* cada hoja es solo su mitad de la imagen (sin clip-path): capas más chicas y más livianas para animar en el celular */
+  .f, .body, .flap { position: absolute; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+  .f { inset: 0; opacity: 0; transform-origin: 49.3% 50%; }
+  .paper { position: absolute; top: 0; height: 100%; }
+  .L .paper { left: 0; width: 49.3%; }
+  .R .paper { left: 49.3%; width: 50.7%; }
+  .f[data-in] .pp, .f:not([data-in]) .in { visibility: hidden; }
+  /* libro cerrado (cuerpo) y la tapa delantera por separado: gira solo la tapa, el lomo y las hojas no */
+  .body, .flap { top: 6.22%; height: 91.1%; }
+  .body { left: 27.5%; width: 47.5%; }
+  .flap { left: 35.75%; width: 29%; transform-origin: 0 48%; }
 
   .pg { position: absolute; display: flex; flex-direction: column; align-items: center; gap: .6cqw; text-align: center; }
   .L .pg { left: 24.5%; top: 19%; width: 23%; height: 64%; }
   .R .pg { left: 51.5%; top: 15.5%; width: 22.5%; height: 64%; }
-  .pg img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+  .pg img { flex: 1; min-height: 0; width: 100%; object-fit: contain; pointer-events: none; }
   .pg h2 { font: italic 500 2.1cqw/1.1 Gambetta, Georgia, serif; }
   .pg p { font-size: 1.6cqw; }
   /* etiqueta cosida: tela violeta con puntadas */
   .pg button { position: relative; pointer-events: auto; min-height: 46px; padding: 0 3.4cqw; border: 0; border-radius: 3px; background: var(--seal); color: var(--paper); font: italic 600 1.55cqw Gambetta, Georgia, serif; cursor: pointer; }
   .pg button::after { content: ""; position: absolute; inset: 4px; border: 1.5px dashed rgba(246, 236, 216, .75); border-radius: 2px; pointer-events: none; }
   .pg button:hover { background: var(--ink); }
+  button { -webkit-appearance: none; appearance: none; }
+  button:focus:not(:focus-visible) { outline: none; }
   button:focus-visible { outline: 3px solid var(--seal); outline-offset: 3px; }
 
   #open { position: absolute; left: 28%; top: 8%; width: 46%; height: 86%; background: none; border: 0; cursor: pointer; border-radius: 1cqw; }
@@ -55,13 +63,13 @@
 <p class="sr" aria-live="polite">Prendas agregadas: <span id="n">0</span></p>
 
 <div id="view"><div id="stage">
-  <div class="f R" id="sR"><img class="paper" alt=""><div class="pg"></div></div>
-  <div class="f L" id="sL"><img class="paper" alt=""><div class="pg"></div></div>
-  <div class="f R" id="tF" inert aria-hidden="true"><img class="paper" alt=""><div class="pg"></div></div>
-  <div class="f L" id="tB" inert aria-hidden="true"><img class="paper" alt=""><div class="pg"></div></div>
-  <img class="cover" src="assets/cover.webp" alt="A Fairy's secret closet">
+  <div class="f R" id="sR"><img class="paper in" alt=""><img class="paper pp" alt=""><div class="pg"></div></div>
+  <div class="f L" id="sL"><img class="paper in" alt=""><img class="paper pp" alt=""><div class="pg"></div></div>
+  <div class="f R" id="tF" inert aria-hidden="true"><img class="paper in" alt=""><img class="paper pp" alt=""><div class="pg"></div></div>
+  <div class="f L" id="tB" inert aria-hidden="true"><img class="paper in" alt=""><img class="paper pp" alt=""><div class="pg"></div></div>
+  <img class="body" id="closed" src="assets/cover.webp?v=3" alt="A Fairy's secret closet">
+  <img class="flap" id="flap" src="assets/flap.webp?v=3" alt="">
   <button id="open" aria-label="Abrir el libro"></button>
-  
 </div></div>
 
 <p id="hint">Tocá el libro para abrirlo</p>
@@ -71,7 +79,7 @@
 <script src="vendor/gsap.min.js"></script>
 <script>
 const $ = s => document.querySelector(s);
-const [sR, sL, tF, tB] = ['sR', 'sL', 'tF', 'tB'].map(id => $('#' + id)), cover = $('.cover');
+const [sR, sL, tF, tB] = ['sR', 'sL', 'tF', 'tB'].map(id => $('#' + id)), closed = $('#closed'), flap = $('#flap');
 const M = matchMedia('(max-aspect-ratio: 1/1)').matches; // una página por pantalla
 matchMedia('(max-aspect-ratio: 1/1)').onchange = () => location.reload(); // shortcut: recarga al rotar, upgrade si hace falta conservar la página
 // "reducir movimiento": 1 ms equivale a instantáneo y mantiene los callbacks de GSAP
@@ -85,20 +93,24 @@ const items = [
 const added = new Set();
 const spread = i => M ? [null, i] : i ? [2 * i - 1, 2 * i] : [null, 0];
 const last = M ? items.length - 1 : Math.ceil((items.length - 1) / 2);
-const paper = i => i ? 'assets/pages.webp' : 'assets/inside.webp';
-const urls = i => [paper(i), ...spread(i).filter(p => p != null && items[p]).map(p => `assets/dress-${p + 1}.webp`)];
+const dress = p => `assets/dress-${p + 1}.webp?v=3`;
+const urls = i => spread(i).filter(p => p != null && items[p]).map(dress);
 const ready = us => Promise.all(us.map(u => { const im = new Image(); im.src = u; return im.decode().catch(() => {}); }));
+// papel de cada hoja: la imagen ya decodificada queda puesta en cada cara y solo se alterna cuál se ve (así no se cambia ni se decodifica nada mientras se anima)
+const faces = [sR, sL, tF, tB];
+const papers = kind => Promise.all(faces.map(f => { const im = f.querySelector('.' + kind); im.src = `assets/${kind === 'in' ? 'inside' : 'pages'}-${f.classList.contains('L') ? 'l' : 'r'}.webp?v=3`; return im.decode().catch(() => {}); }));
+let pagesReady;
 
 function fill(face, p, i) {
-  face.querySelector('.paper').src = paper(i);
-  face.querySelector('.pg').innerHTML = items[p] ? `<img src="assets/dress-${p + 1}.webp" alt="${items[p][0]}"><h2>${items[p][0]}</h2><p>${items[p][1]}</p><button type="button" data-add="${p}" aria-label="${added.has(p) ? 'Agregado' : 'Agregar'} ${items[p][0]}">${added.has(p) ? 'Agregado' : 'Agregar'}</button>` : '';
+  face.toggleAttribute('data-in', i === 0);
+  face.querySelector('.pg').innerHTML = items[p] ? `<img src="${dress(p)}" alt="${items[p][0]}"><h2>${items[p][0]}</h2><p>${items[p][1]}</p><button type="button" data-add="${p}" aria-label="${added.has(p) ? 'Agregado' : 'Agregar'} ${items[p][0]}">${added.has(p) ? 'Agregado' : 'Agregar'}</button>` : '';
 }
 const show = i => { const [l, r] = spread(i); fill(sL, l, i); fill(sR, r, i); };
 
-gsap.set([cover, sL, sR, tF, tB], { transformPerspective: 2400 });
-gsap.set([sL, tB], { rotationY: 90 });
 // cámara de celular: cerrado, el libro entero (90% del ancho); abierto, la hoja derecha con su pila y un borde de la izquierda
 const stage = $('#stage'), W = stage.offsetWidth;
+gsap.set([flap, sL, sR, tF, tB], { transformPerspective: 1.25 * W }); // la perspectiva escala con el escenario
+gsap.set([sL, tB], { rotationY: 90 });
 const cam0 = { scale: Math.min(.8, .9 * innerWidth / (.45 * W)), xPercent: -50.7 };
 const cam1 = { scale: Math.min(1, .92 * innerWidth / (.3425 * W), .72 * innerHeight / (.43 * W)), xPercent: -64.1 };
 if (M) gsap.set(stage, cam0); // GSAP ya leyó el -50% del CSS translate
@@ -109,19 +121,20 @@ let s = 0, busy = false, isOpen = false;
 const sync = () => { gsap.ticker.sleep(); $('#prev').disabled = !isOpen; $('#next').disabled = !isOpen || s === last; $('#open').disabled = isOpen; $('#hint').textContent = isOpen ? 'Deslizá o tocá la hoja' : 'Tocá el libro para abrirlo'; };
 const run = build => new Promise(done => build(gsap.timeline({ onComplete: done, onReverseComplete: done })));
 
-// abrir: la tapa gira, aparece la hoja derecha y la izquierda cae
+// abrir: la tapa delantera gira sola, el cuerpo cerrado se disuelve en las hojas y la tapa interior cae a la izquierda
 const openTl = gsap.timeline({ paused: true })
-  .set(sR, { opacity: 1 })
-  .to(cover, { rotationY: -90, x: '13%', duration: .4 * T, ease: 'power2.in' })
-  .set(cover, { opacity: 0 })
+  .to(sR, { opacity: 1, duration: .25 * T, ease: 'none' }, 0)
+  .to(closed, { opacity: 0, duration: .2 * T, ease: 'none' }, .1 * T)
+  .to(flap, { rotationY: -90, x: '46%', duration: .4 * T, ease: 'power2.in' }, 0)
+  .set(flap, { opacity: 0 })
   .set(sL, { opacity: 1 })
   .to(sL, { rotationY: 0, duration: .4 * T, ease: 'power2.out' });
 if (M) openTl.to(stage, { ...cam1, duration: .8 * T, ease: 'power1.inOut' }, 0); // la cámara se acerca durante toda la apertura
 const play = (tl, back) => new Promise(r => { tl.eventCallback(back ? 'onReverseComplete' : 'onComplete', r); back ? tl.reverse() : tl.play(); });
 
 async function openBook() {
-  busy = true; show(0); await ready(urls(0));
-  await play(openTl); isOpen = true; s = 0; busy = false; sync(); ready(urls(1));
+  busy = true; show(0); await Promise.all([papers('in'), ready(urls(0))]);
+  await play(openTl); isOpen = true; s = 0; busy = false; sync(); pagesReady = papers('pp'); ready(urls(1));
 }
 async function closeBook() {
   busy = true; await play(openTl, true); isOpen = false; for (const f of [sL, sR]) f.querySelector('.pg').innerHTML = ''; // sin botones enfocables con el libro cerrado
@@ -133,7 +146,7 @@ async function go(d) {
   if (!isOpen) return d > 0 ? openBook() : 0;
   if (d < 0 && s === 0) return closeBook();
   const t = s + d; if (t < 0 || t > last) return;
-  busy = true; await ready(urls(t));
+  busy = true; await Promise.all([pagesReady, ready(urls(t))]);
   const [cl, cr] = spread(s), [nl, nr] = spread(t), half = .35 * T;
   const hide = el => { gsap.set(el, { opacity: 0 }); el.querySelector('.pg').innerHTML = ''; };
   if (d > 0) { fill(tF, cr, s); fill(tB, nl, t); fill(sR, nr, t); }
