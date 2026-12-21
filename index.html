@@ -30,29 +30,33 @@
   .pg img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
   .pg h2 { font: italic 500 2.1cqw/1.1 Gambetta, Georgia, serif; }
   .pg p { font-size: 1.6cqw; }
-  .pg button { pointer-events: auto; min-height: 44px; padding: 0 2.4cqw; border: 0; border-radius: 99px; background: var(--seal); color: var(--paper); font: inherit; font-weight: 600; font-size: 1.6cqw; cursor: pointer; }
-  .pg button:hover { background: var(--ink); }
+  .pg button { pointer-events: auto; min-height: 44px; padding: 0 1cqw; border: 0; background: none; color: var(--seal); font: italic 600 1.7cqw Gambetta, Georgia, serif; text-decoration: underline wavy; text-decoration-thickness: 1.5px; text-underline-offset: .28em; cursor: pointer; }
+  .pg button:hover { color: var(--ink); }
   button:focus-visible { outline: 3px solid var(--seal); outline-offset: 3px; }
 
   #open { position: absolute; left: 28%; top: 8%; width: 46%; height: 86%; background: none; border: 0; cursor: pointer; border-radius: 1cqw; }
   #open:disabled { display: none; }
   #open:focus-visible { outline-color: #fff; }
 
-  #brand, #bag, #hint { position: fixed; font-size: 18px; }
-  #brand { top: 2.5vh; left: 3vw; font-style: italic; font-weight: 500; font-size: 24px; }
-  #bag { top: 2.5vh; right: 3vw; }
-  #hint { bottom: 3vh; width: 100%; text-align: center; }
+  #brand { position: fixed; top: 2.5vh; left: 3vw; font-style: italic; font-weight: 500; font-size: 26px; }
+  /* la bolsa es un marcapáginas colgando del borde */
+  #bag { position: fixed; top: 0; right: 4vw; width: 62px; padding: 16px 0 30px; display: flex; flex-direction: column; align-items: center; background: var(--seal); color: var(--paper); font-size: 15px; line-height: 1.15; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%); }
+  #bag b { font-size: 24px; font-weight: 600; }
+  #hint { position: fixed; bottom: 3vh; width: 100%; text-align: center; font-style: italic; font-size: 19px; pointer-events: none; }
 
-  .nav { position: fixed; top: 50%; translate: 0 -50%; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--ink); color: var(--paper); font: 28px/1 Gambetta, Georgia, serif; cursor: pointer; }
-  .nav:disabled { opacity: .3; cursor: default; }
-  #prev { left: 3vw; } #next { right: 3vw; }
-  @media (max-aspect-ratio: 1/1) { .nav { top: auto; bottom: 2vh; translate: none; } #prev { left: 8vw; } #next { right: 8vw; } }
+  /* esquinas dobladas: tocar la punta pasa de página */
+  .corner { position: absolute; width: 5.5%; aspect-ratio: 1; border: 0; background-color: transparent; cursor: pointer; }
+  #next { left: 69.2%; top: 72%; clip-path: polygon(100% 0, 100% 100%, 0 100%); background: linear-gradient(135deg, rgba(70,45,20,.4) 50%, #e6d6ae 56%, #f8efd9 100%); }
+  #prev { left: 22.3%; top: 75%; clip-path: polygon(0 0, 100% 100%, 0 100%); background: linear-gradient(225deg, rgba(70,45,20,.4) 50%, #e6d6ae 56%, #f8efd9 100%); }
+  .corner:focus-visible { clip-path: none; }
+  .corner:disabled { opacity: 0; pointer-events: none; }
+  @media (max-aspect-ratio: 1/1) { #prev { left: 51.5%; top: 72%; } }
 </style>
 </head>
 <body>
 
 <p id="brand">Fairyclose</p>
-<p id="bag" aria-live="polite">Bolsa: <span id="n">0</span></p>
+<p id="bag" aria-live="polite">Bolsa<b id="n">0</b></p>
 
 <div id="view"><div id="stage">
   <div class="f R" id="sR"><img class="paper" alt=""><div class="pg"></div></div>
@@ -61,11 +65,11 @@
   <div class="f L" id="tB" inert aria-hidden="true"><img class="paper" alt=""><div class="pg"></div></div>
   <img class="cover" src="assets/cover.webp" alt="A Fairy's secret closet">
   <button id="open" aria-label="Abrir el libro"></button>
+  <button class="corner" id="prev" aria-label="Página anterior" disabled></button>
+  <button class="corner" id="next" aria-label="Página siguiente" disabled></button>
 </div></div>
 
 <p id="hint">Tocá el libro para abrirlo</p>
-<button class="nav" id="prev" aria-label="Página anterior" disabled>‹</button>
-<button class="nav" id="next" aria-label="Página siguiente">›</button>
 
 <script src="vendor/gsap.min.js"></script>
 <script>
@@ -99,7 +103,7 @@ gsap.set(tF, { rotationY: 0 });
 
 let s = 0, busy = false, isOpen = false;
 // el ticker de GSAP sigue pidiendo cuadros un rato después de animar: lo dormimos para que en reposo no corra nada
-const sync = () => { gsap.ticker.sleep(); $('#prev').disabled = !isOpen; $('#next').disabled = isOpen && s === last; $('#open').disabled = isOpen; $('#hint').textContent = isOpen ? 'Tocá la hoja para seguir' : 'Tocá el libro para abrirlo'; };
+const sync = () => { gsap.ticker.sleep(); $('#prev').disabled = !isOpen; $('#next').disabled = !isOpen || s === last; $('#open').disabled = isOpen; $('#hint').textContent = isOpen ? 'Tocá la hoja para seguir' : 'Tocá el libro para abrirlo'; };
 const run = build => new Promise(done => build(gsap.timeline({ onComplete: done, onReverseComplete: done })));
 
 // abrir: la tapa gira, aparece la hoja derecha y la izquierda cae
