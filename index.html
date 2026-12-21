@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fairyclose · A fairy's secret closet</title>
-<link rel="preload" as="image" href="assets/cover.webp?v=5">
+<link rel="preload" as="image" href="assets/cover.webp?v=6">
 <style>
   @font-face { font-family: Fondamento; src: url(vendor/fondamento.woff2) format("woff2"); font-display: swap; }
   @font-face { font-family: Fondamento; font-style: italic; src: url(vendor/fondamento-italic.woff2) format("woff2"); font-display: swap; }
@@ -39,16 +39,20 @@
   .gm img { display: block; width: 100%; height: auto; pointer-events: none; }
   .gm:hover { filter: brightness(1.06); }
 
-  /* tarjeta de producto */
-  #card { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(46, 26, 61, .5); }
+  /* ficha de producto: sin tarjeta, la prenda y los datos flotan sobre el fondo difuminado */
+  #card { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 14px; }
   #card[hidden] { display: none; }
-  .sheet { position: relative; width: min(86vw, 380px); max-height: 94vh; padding: 24px 22px 22px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; background: var(--paper); border-radius: 6px; box-shadow: 0 14px 40px rgba(46, 26, 61, .5), inset 0 0 36px rgba(150, 110, 60, .28); }
-  .sheet img { max-width: 100%; max-height: 44vh; min-height: 0; object-fit: contain; }
-  .sheet h2 { font: 400 28px/1.1 Fondamento, Georgia, serif; }
-  .sheet p { font-size: 21px; }
-  .x { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--ink); font: 300 34px/1 system-ui, sans-serif; cursor: pointer; }
+  .veil { position: absolute; inset: 0; background: rgba(238, 228, 244, .74); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  .sheet { outline: none; position: relative; width: min(880px, 100%); max-height: 100%; display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "head info" "gal info"; grid-template-rows: auto 1fr; gap: 6px 40px; align-items: center; }
+  .sheet h2 { grid-area: head; align-self: end; font: 400 clamp(32px, 4vw, 46px)/1.05 Fondamento, Georgia, serif; padding-right: 44px; }
+  .sheet img { grid-area: gal; justify-self: center; max-width: 100%; max-height: 62vh; min-height: 0; object-fit: contain; }
+  .info { grid-area: info; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+  .sheet p { font-size: 26px; color: var(--seal); }
+  .x { position: absolute; top: 0; right: 0; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .75); color: var(--ink); cursor: pointer; display: grid; place-items: center; }
+  .x svg { width: 16px; }
+  @media (max-aspect-ratio: 1/1) { .sheet { grid-template-columns: 1fr; grid-template-areas: "head" "gal" "info"; grid-template-rows: auto; gap: 4px; text-align: center; } .sheet h2 { padding: 0 48px; align-self: center; } .sheet img { max-height: 48vh; } .info { align-items: center; } }
   /* botón: etiqueta de papel calado (imagen); el texto queda para lectores de pantalla */
-  .add { position: relative; width: 78%; aspect-ratio: 4.5; margin-top: 10px; padding: 0; border: 0; background: url(assets/agregar.webp?v=5) center / contain no-repeat; color: transparent; font-size: 0; filter: drop-shadow(0 2px 2px rgba(46, 26, 61, .25)); cursor: pointer; }
+  .add { position: relative; width: min(100%, 290px); aspect-ratio: 4.5; margin-top: 10px; padding: 0; border: 0; background: url(assets/agregar.webp?v=6) center / contain no-repeat; color: transparent; font-size: 0; filter: drop-shadow(0 2px 2px rgba(46, 26, 61, .25)); cursor: pointer; }
   .add:hover { filter: drop-shadow(0 2px 2px rgba(46, 26, 61, .25)) brightness(1.05); }
   .add.on { opacity: .55; cursor: default; }
   .add.on::after { content: "✓"; position: absolute; right: 13%; top: 50%; transform: translateY(-50%); font: 700 26px/1 Fondamento, serif; color: var(--ink); }
@@ -78,16 +82,17 @@
   <div class="f L" id="sL"><img class="paper in" alt=""><img class="paper pp" alt=""><div class="pg"></div></div>
   <div class="f R" id="tF" inert aria-hidden="true"><img class="paper in" alt=""><img class="paper pp" alt=""><div class="pg"></div></div>
   <div class="f L" id="tB" inert aria-hidden="true"><img class="paper in" alt=""><img class="paper pp" alt=""><div class="pg"></div></div>
-  <img class="body" id="closed" src="assets/cover.webp?v=5" alt="A Fairy's secret closet">
-  <img class="flap" id="flap" src="assets/flap.webp?v=5" alt="">
+  <img class="body" id="closed" src="assets/cover.webp?v=6" alt="A Fairy's secret closet">
+  <img class="flap" id="flap" src="assets/flap.webp?v=6" alt="">
   <button id="open" aria-label="Abrir el libro"></button>
 </div></div>
 
 <div id="card" hidden>
-  <div class="sheet" role="dialog" aria-modal="true" aria-label="Prenda">
-    <button type="button" class="x" aria-label="Cerrar">×</button>
-    <img alt=""><h2></h2><p></p>
-    <button type="button" class="add"></button>
+  <div class="veil"></div>
+  <div class="sheet" tabindex="-1" role="dialog" aria-modal="true" aria-label="Prenda">
+    <button type="button" class="x" aria-label="Cerrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg></button>
+    <h2></h2><img alt="">
+    <div class="info"><p></p><button type="button" class="add"></button></div>
   </div>
 </div>
 
@@ -114,12 +119,12 @@ const lay = { 1: [[11, 16, 78, 2]], 2: [[0, 2, 62, -4], [38, 47, 62, 3]] }; // i
 const added = new Set();
 const spread = i => M ? [null, i] : i ? [2 * i - 1, 2 * i] : [null, 0];
 const last = M ? pages.length - 1 : Math.ceil((pages.length - 1) / 2);
-const dress = p => `assets/dress-${p + 1}.webp?v=5`;
+const dress = p => `assets/dress-${p + 1}.webp?v=6`;
 const urls = i => spread(i).filter(p => p != null && pages[p]).flatMap(p => pages[p]).map(dress);
 const ready = us => Promise.all(us.map(u => { const im = new Image(); im.src = u; return im.decode().catch(() => {}); }));
 // papel de cada hoja: la imagen ya decodificada queda puesta en cada cara y solo se alterna cuál se ve (así no se cambia ni se decodifica nada mientras se anima)
 const faces = [sR, sL, tF, tB];
-const papers = kind => Promise.all(faces.map(f => { const im = f.querySelector('.' + kind); im.src = `assets/${kind === 'in' ? 'inside' : 'pages'}-${f.classList.contains('L') ? 'l' : 'r'}.webp?v=5`; return im.decode().catch(() => {}); }));
+const papers = kind => Promise.all(faces.map(f => { const im = f.querySelector('.' + kind); im.src = `assets/${kind === 'in' ? 'inside' : 'pages'}-${f.classList.contains('L') ? 'l' : 'r'}.webp?v=6`; return im.decode().catch(() => {}); }));
 let pagesReady;
 
 function fill(face, p, i) {
@@ -196,18 +201,18 @@ function openCard(g, from) {
   if (cardOpen || busy) return;
   cardOpen = true; opener = from;
   sheet.querySelector('img').src = dress(g); sheet.querySelector('img').alt = items[g][0];
-  sheet.querySelector('h2').textContent = items[g][0]; sheet.querySelector('p').textContent = items[g][1]; paint(g);
+  sheet.querySelector('h2').textContent = items[g][0]; sheet.querySelector('.info p').textContent = items[g][1]; paint(g);
   card.hidden = false; $('#view').inert = true;
   gsap.fromTo(card, { opacity: 0 }, { opacity: 1, duration: .4 * T, ease: 'none' });
   gsap.fromTo(sheet, { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: .5 * T, ease: 'power2.out', onComplete: sync });
-  card.querySelector('.x').focus();
+  sheet.focus();
 }
 function closeCard() {
   if (!cardOpen || closing) return; closing = true;
   gsap.to(sheet, { y: 24, opacity: 0, duration: .4 * T, ease: 'power2.in' });
   gsap.to(card, { opacity: 0, duration: .4 * T, ease: 'none', onComplete() { card.hidden = true; $('#view').inert = false; cardOpen = closing = false; opener && opener.focus(); sync(); } });
 }
-card.addEventListener('click', e => { if (e.target === card || e.target.closest('.x')) closeCard(); });
+card.addEventListener('click', e => { if (!e.target.closest('.sheet') || e.target.closest('.x')) closeCard(); });
 add.addEventListener('click', () => { const g = +add.dataset.g; if (added.has(g)) return; added.add(g); paint(g); $('#n').textContent = added.size; });
 $('#stage').addEventListener('click', e => { const b = e.target.closest('.gm'); if (b) openCard(+b.dataset.g, b); });
 addEventListener('keydown', e => { if (e.key === 'Escape') closeCard(); });
