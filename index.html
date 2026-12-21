@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fairyclose · A fairy's secret closet</title>
 <link rel="preload" as="image" href="assets/cover.webp">
 <style>
@@ -15,7 +15,8 @@
   #view { position: fixed; inset: 0; overflow: hidden; } /* el escenario de celular es más ancho que la pantalla: que no agrande el viewport */
   /* El escenario conserva la proporción 2000x1125 de las imágenes; todo se mide en % y cqw */
   #stage { position: absolute; left: 50%; top: 50%; width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; translate: -50% -50%; container-type: inline-size; }
-  @media (max-aspect-ratio: 1/1) { #stage { width: 290vw; } .L { display: none; } }
+  /* celular: el escenario se dibuja a 300vw (tamaño de la hoja abierta) y cerrado se achica a 2/3 para que el libro entre entero */
+  @media (max-aspect-ratio: 1/1) { #stage { width: min(300vw, 160vh); } .L { display: none; } .R .pg { left: 50.6%; width: 24%; top: 14.5%; } }
 
   .f, .cover { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none; -webkit-user-drag: none; }
   .f { opacity: 0; transform-origin: 49.3% 50%; }
@@ -38,19 +39,19 @@
   #open:disabled { display: none; }
   #open:focus-visible { outline-color: #fff; }
 
-  #brand { position: fixed; top: 2.5vh; left: 3vw; font-style: italic; font-weight: 500; font-size: 26px; }
+  #brand { position: fixed; top: max(2.5vh, env(safe-area-inset-top)); left: 5vw; font-style: italic; font-weight: 500; font-size: 26px; }
   /* la bolsa es un marcapáginas colgando del borde */
-  #bag { position: fixed; top: 0; right: 4vw; width: 62px; padding: 16px 0 30px; display: flex; flex-direction: column; align-items: center; background: var(--seal); color: var(--paper); font-size: 15px; line-height: 1.15; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%); }
+  #bag { position: fixed; top: 0; right: max(4vw, env(safe-area-inset-right)); padding-top: calc(16px + env(safe-area-inset-top)) !important; width: 62px; padding: 16px 0 30px; display: flex; flex-direction: column; align-items: center; background: var(--seal); color: var(--paper); font-size: 15px; line-height: 1.15; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%); }
   #bag b { font-size: 24px; font-weight: 600; }
-  #hint { position: fixed; bottom: 3vh; width: 100%; text-align: center; font-style: italic; font-size: 19px; pointer-events: none; }
+  #hint { position: fixed; bottom: max(3vh, env(safe-area-inset-bottom)); width: 100%; text-align: center; font-style: italic; font-size: 19px; pointer-events: none; }
 
   /* esquinas dobladas: tocar la punta pasa de página */
   .corner { position: absolute; width: 5.5%; aspect-ratio: 1; border: 0; background-color: transparent; cursor: pointer; }
-  #next { left: 69.2%; top: 72%; clip-path: polygon(100% 0, 100% 100%, 0 100%); background: linear-gradient(135deg, rgba(70,45,20,.4) 50%, #e6d6ae 56%, #f8efd9 100%); }
+  #next { left: 69.2%; top: 74%; clip-path: polygon(100% 0, 100% 100%, 0 100%); background: linear-gradient(135deg, rgba(70,45,20,.4) 50%, #e6d6ae 56%, #f8efd9 100%); }
   #prev { left: 22.3%; top: 75%; clip-path: polygon(0 0, 100% 100%, 0 100%); background: linear-gradient(225deg, rgba(70,45,20,.4) 50%, #e6d6ae 56%, #f8efd9 100%); }
   .corner:focus-visible { clip-path: none; }
   .corner:disabled { opacity: 0; pointer-events: none; }
-  @media (max-aspect-ratio: 1/1) { #prev { left: 51.5%; top: 72%; } }
+  @media (max-aspect-ratio: 1/1) { #prev { left: 50.8%; top: 75%; } #next { top: 75%; } }
 </style>
 </head>
 <body>
@@ -99,6 +100,7 @@ const show = i => { const [l, r] = spread(i); fill(sL, l, i); fill(sR, r, i); };
 
 gsap.set([cover, sL, sR, tF, tB], { transformPerspective: 2400 });
 gsap.set([sL, tB], { rotationY: 90 });
+if (M) gsap.set('#stage', { scale: 2 / 3, xPercent: -50.7 }); // libro cerrado entero en pantalla
 gsap.set(tF, { rotationY: 0 });
 
 let s = 0, busy = false, isOpen = false;
@@ -112,7 +114,7 @@ const openTl = gsap.timeline({ paused: true })
   .to(cover, { rotationY: -90, x: '13%', duration: (M ? .6 : .4) * T, ease: 'power2.in' })
   .set(cover, { opacity: 0 })
   .set(sL, { opacity: 1 });
-if (M) openTl.to('#stage', { xPercent: -62.5, duration: .6 * T, ease: 'power2.inOut' }, 0); // la cámara pasa a la hoja derecha (GSAP ya leyó el -50% del CSS translate)
+if (M) openTl.to('#stage', { xPercent: -65, scale: .94, duration: .6 * T, ease: 'power2.inOut' }, 0); // la cámara se acerca a la hoja derecha (GSAP ya leyó el -50% del CSS translate)
 else openTl.to(sL, { rotationY: 0, duration: .4 * T, ease: 'power2.out' });
 const play = (tl, back) => new Promise(r => { tl.eventCallback(back ? 'onReverseComplete' : 'onComplete', r); back ? tl.reverse() : tl.play(); });
 
